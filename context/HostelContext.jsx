@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createInitialData } from "@/data/initialData";
-import { activeBooking, makeId } from "@/lib/helpers";
+import { activeBooking, formatCurrency, makeId } from "@/lib/helpers";
 import { readStorage, STORAGE_KEYS, writeStorage } from "@/lib/storage";
 
 const HostelContext = createContext(null);
@@ -29,6 +29,20 @@ export function HostelProvider({ children }) {
   useEffect(() => {
     if (ready) writeStorage(STORAGE_KEYS.data, data);
   }, [data, ready]);
+
+  useEffect(() => {
+    function syncData(event) {
+      if (event.key !== STORAGE_KEYS.data) return;
+      const stored = readStorage(STORAGE_KEYS.data, null);
+      if (!stored?.rooms) return;
+      const next = { ...stored, notifications: stored.notifications || [] };
+      dataRef.current = next;
+      setData(next);
+    }
+
+    window.addEventListener("storage", syncData);
+    return () => window.removeEventListener("storage", syncData);
+  }, []);
 
   function commit(change) {
     const next = change(dataRef.current);
